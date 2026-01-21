@@ -1,0 +1,105 @@
+<?php
+/** @var \Magediary\Bookstore\Block\Widget\Books $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Hyva\Theme\Model\ViewModelRegistry $viewModels */
+
+use Hyva\Theme\ViewModel\HeroiconsOutline;
+
+$books = $block->getBooks();
+$booksPerSlide = (int) $block->getBooksPerSlide() ?: 3;
+$gliderUrl = $block->getViewFileUrl('Magento_PageBuilder::js/glider.min.js');
+
+/** @var HeroiconsOutline $icons */
+$icons = $viewModels->require(HeroiconsOutline::class);
+?>
+
+<div class="container w-full px-4 mt-4 mb-5 md:px-32 md:mt-6 md:mb-6">
+    <div id="book-slider-wrapper"
+         data-books-per-slide="<?= $escaper->escapeHtmlAttr($booksPerSlide) ?>"
+         class="relative">
+        <button
+            aria-label="<?= $escaper->escapeHtml(__('Previous')) ?>"
+            class="glider-prev absolute left-2 top-1/2 -translate-y-1/2 z-10 w-8 h-8 bg-white text-black rounded-full shadow flex items-center justify-center md:left-0 hidden">
+            <?= $icons->arrowLeftHtml(); ?>
+        </button>
+        <div id="book-slider-track" class="glider">
+            <?php foreach ($books as $book): ?>
+                <div class="glider-slide">
+                    <div class="w-56 mx-auto px-2 border border-gray-200 bg-white rounded-lg shadow p-3 flex items-center justify-center text-center h-32 md:w-64">
+                        <h3 class="text-sm font-semibold">
+                            <?= $escaper->escapeHtml($book->getTitle()) ?>
+                        </h3>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <button
+            aria-label="<?= $escaper->escapeHtml(__('Next')) ?>"
+            class="glider-next absolute right-2 top-1/2 -translate-y-1/2 z-10 w-8 h-8 bg-white text-black rounded-full shadow flex items-center justify-center md:right-0 hidden">
+            <?= $icons->arrowRightHtml(); ?>
+        </button>
+        <div class="glider-dots flex justify-center items-center gap-2 mt-4"></div>
+    </div>
+</div>
+
+<script>
+    (() => {
+        const initBookSlider = () => {
+            const wrapper = document.getElementById('book-slider-wrapper');
+            const track = document.getElementById('book-slider-track');
+
+
+            if (!wrapper || !track || typeof Glider === 'undefined') return;
+
+            const prev = wrapper.querySelector('.glider-prev');
+            const next = wrapper.querySelector('.glider-next');
+
+            console.log(prev);
+            console.log(next);
+            const slidesToShow = parseInt(wrapper.dataset.booksPerSlide || 3);
+            const totalSlides = track.children.length;
+
+            if (totalSlides > slidesToShow) {
+                prev?.classList.remove('hidden');
+                next?.classList.remove('hidden');
+            }
+
+            const dots = wrapper.querySelector('.glider-dots');
+
+            new Glider(track, {
+                slidesToShow: 1,
+                slidesToScroll: 1,
+                draggable: true,
+                scrollLock: true,
+                dots: dots,
+                arrows: {
+                    prev: prev,
+                    next: next
+                },
+                responsive: [
+                    {
+                        breakpoint: 640,
+                        settings: { slidesToShow: 1 }
+                    },
+                    {
+                        breakpoint: 768,
+                        settings: { slidesToShow: 1 }
+                    },
+                    {
+                        breakpoint: 1024,
+                        settings: { slidesToShow: slidesToShow,
+                                     slidesToScroll: 3
+                        }
+                    }
+                ]
+            });
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const script = document.createElement('script');
+            script.src = '<?= $escaper->escapeJs($escaper->escapeUrl($gliderUrl)) ?>';
+            script.onload = () => setTimeout(initBookSlider, 50);
+            document.head.appendChild(script);
+        });
+    })();
+</script>
